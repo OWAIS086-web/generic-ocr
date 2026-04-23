@@ -1,0 +1,16 @@
+flask==3.0.3
+flask-cors==4.0.0
+
+# ── OCR + Layout Detection (CPU-friendly, no GPU needed) ──────────────
+paddlepaddle==3.0.0
+paddleocr==2.9.1
+
+# ── Image / PDF handling ──────────────────────────────────────────────
+Pillow==10.4.0
+pdf2image==1.17.0
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+
+# ── Utilities ─────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+werkzeug==3.0.4

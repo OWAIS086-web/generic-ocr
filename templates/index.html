@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgenticOCR – Document Extraction</title>
+  <meta name="description" content="Upload PDFs or images. Extract key-value pairs and tables locally using PaddleOCR. No API key, no internet." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ── NAV ──────────────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="nav-logo">⬡</span>
+    <span class="nav-title">Agentic<span class="accent">OCR</span></span>
+  </div>
+  <div class="nav-pills">
+    <span class="pill">PaddleOCR</span>
+    <span class="pill">Layout AI</span>
+    <span class="pill pill-local">100% Local</span>
+  </div>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge">⚡ No LLM · No API Key · Runs on CPU</div>
+    <h1 class="hero-title">
+      Extract <span class="gradient-text">Key-Values</span><br/>
+      &amp; Tables from Any Document
+    </h1>
+    <p class="hero-sub">Upload a PDF, invoice, form or scan — PaddleOCR detects text, layout finds tables, and our engine structures everything automatically.</p>
+    <div class="pipeline-chips">
+      <div class="chip"><span class="chip-num">1</span>Upload</div>
+      <div class="chip-arrow">→</div>
+      <div class="chip"><span class="chip-num">2</span>OCR</div>
+      <div class="chip-arrow">→</div>
+      <div class="chip"><span class="chip-num">3</span>Layout</div>
+      <div class="chip-arrow">→</div>
+      <div class="chip"><span class="chip-num">4</span>KV Pairs</div>
+      <div class="chip-arrow">→</div>
+      <div class="chip"><span class="chip-num">5</span>Tables</div>
+      <div class="chip-arrow">→</div>
+      <div class="chip"><span class="chip-num">6</span>Export</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── MAIN ─────────────────────────────────────────────────────────── -->
+<main class="app-container">
+
+  <!-- Left: Upload -->
+  <section class="panel upload-panel" id="upload-panel">
+    <div class="panel-header">
+      <h2 class="panel-title"><span class="panel-icon">📄</span> Upload Document</h2>
+      <p class="panel-sub">PDF, PNG, JPG, TIFF · Max 50 MB</p>
+    </div>
+
+    <div class="drop-zone" id="drop-zone">
+      <div class="dz-inner">
+        <div class="dz-icon">🗂️</div>
+        <p class="dz-text">Drag &amp; drop here</p>
+        <p class="dz-sub">or click to browse</p>
+        <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp,.webp" hidden />
+        <button class="btn btn-primary" id="browse-btn">Browse File</button>
+      </div>
+    </div>
+
+    <div class="file-preview hidden" id="file-preview">
+      <div class="fp-icon" id="fp-icon">📄</div>
+      <div class="fp-info">
+        <div class="fp-name" id="fp-name">—</div>
+        <div class="fp-size" id="fp-size">—</div>
+      </div>
+      <button class="btn btn-ghost" id="clear-btn">✕</button>
+    </div>
+
+    <button class="btn btn-primary btn-full" id="process-btn" disabled>
+      <span class="btn-icon">⚡</span> Extract Document
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-wrap hidden" id="progress-wrap">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+      <p class="progress-label" id="progress-label">Initialising…</p>
+      <div class="pipeline-steps">
+        <div class="step" id="step-ocr"><span class="step-dot"></span>OCR Extraction</div>
+        <div class="step" id="step-order"><span class="step-dot"></span>Reading Order</div>
+        <div class="step" id="step-layout"><span class="step-dot"></span>Layout Detection</div>
+        <div class="step" id="step-kv"><span class="step-dot"></span>Key-Value Extraction</div>
+        <div class="step" id="step-table"><span class="step-dot"></span>Table Reconstruction</div>
+        <div class="step" id="step-debug"><span class="step-dot"></span>Saving Debug Crops</div>
+      </div>
+    </div>
+
+    <!-- Stats (post-process) -->
+    <div class="stats-mini hidden" id="stats-mini">
+      <div class="sm-stat"><span class="sm-val" id="sm-pages">—</span><span class="sm-lbl">Pages</span></div>
+      <div class="sm-stat"><span class="sm-val" id="sm-kv">—</span><span class="sm-lbl">KV Pairs</span></div>
+      <div class="sm-stat"><span class="sm-val" id="sm-tables">—</span><span class="sm-lbl">Tables</span></div>
+      <div class="sm-stat"><span class="sm-val" id="sm-regions">—</span><span class="sm-lbl">Regions</span></div>
+    </div>
+
+    <!-- Export buttons -->
+    <div class="export-row hidden" id="export-row">
+      <button class="btn btn-export" id="export-json">⬇ JSON</button>
+      <button class="btn btn-export" id="export-csv">⬇ CSV</button>
+      <button class="btn btn-export" id="open-debug">🔍 Debug Crops</button>
+    </div>
+  </section>
+
+  <!-- Right: Results tabs -->
+  <section class="panel results-panel hidden" id="results-panel">
+
+    <div class="agent-brain-panel" id="agent-brain-panel" style="display:none; margin-bottom:16px;">
+      <h3 style="font-size:0.85rem; color:var(--accent); margin-bottom:6px; font-weight:700;">🧠 Agent Brain Thoughts (Pre-Processing)</h3>
+      <div id="brain-thoughts-list" style="font-family:var(--mono); font-size:0.72rem; color:var(--txt2); background:#000; padding:10px; border-radius:6px; border:1px solid var(--border); max-height:180px; overflow-y:auto; line-height:1.6;"></div>
+    </div>
+
+    <div class="tabs" id="main-tabs">
+      <button class="tab" data-tab="workspace">🎯 Interactive Workspace</button>
+      <button class="tab active" data-tab="kv">🗝️ Key-Value Pairs</button>
+      <button class="tab" data-tab="tables">📋 Tables</button>
+      <button class="tab" data-tab="text">📝 OCR Text</button>
+      <button class="tab" data-tab="debug">🐛 Debug Crops</button>
+    </div>
+
+    <!-- Workspace Tab (Landing AI Style) -->
+    <div class="tab-content" id="tab-workspace">
+      <div class="workspace-toolbar">
+        <span class="ws-label">Layer:</span>
+        <button class="filter-chip active" data-layer="kv">Key-Values</button>
+        <button class="filter-chip" data-layer="table">Tables</button>
+        <button class="filter-chip" data-layer="ocr">All Text (OCR)</button>
+        <button class="filter-chip" data-layer="order">Reading Order</button>
+        <div class="ws-spacer"></div>
+        <button class="btn btn-ghost" id="ws-prev">◀ Prev</button>
+        <span class="ws-page-indicator" id="ws-page-num">Page 1</span>
+        <button class="btn btn-ghost" id="ws-next">Next ▶</button>
+      </div>
+      <div class="workspace-container" id="workspace-container">
+        <!-- Image and overlay boxes will be injected here -->
+      </div>
+    </div>
+
+    <!-- KV Tab -->
+    <div class="tab-content active" id="tab-kv">
+      <div class="tab-toolbar">
+        <input class="search-input" id="kv-search" placeholder="Filter by key or value…" />
+        <select class="sel" id="kv-page-filter"><option value="all">All pages</option></select>
+        <select class="sel" id="kv-strategy-filter">
+          <option value="all">All strategies</option>
+          <option value="inline">Inline ":"</option>
+          <option value="dotted">Dotted</option>
+          <option value="spatial">Spatial</option>
+        </select>
+      </div>
+      <div class="kv-empty hidden" id="kv-empty">No key-value pairs detected.</div>
+      <div class="kv-grid" id="kv-grid"></div>
+    </div>
+
+    <!-- Tables Tab -->
+    <div class="tab-content" id="tab-tables">
+      <div class="tables-empty hidden" id="tables-empty">No tables detected.</div>
+      <div class="tables-list" id="tables-list"></div>
+    </div>
+
+    <!-- OCR Text Tab -->
+    <div class="tab-content" id="tab-text">
+      <div class="tab-toolbar">
+        <input class="search-input" id="text-search" placeholder="Search text…" />
+      </div>
+      <div class="text-list" id="text-list"></div>
+    </div>
+
+    <!-- Debug Tab -->
+    <div class="tab-content" id="tab-debug">
+      <div class="debug-header">
+        <p class="debug-info" id="debug-info">Debug crops are saved to disk automatically after processing.</p>
+        <code class="debug-path" id="debug-path"></code>
+      </div>
+      <div class="debug-filter" id="debug-filter"></div>
+      <div class="debug-grid" id="debug-grid"></div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ── Region Modal ─────────────────────────────────────────────────── -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal" id="region-modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Region</h3>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-img" src="" alt="Crop Preview" />
+      <div class="modal-meta" id="modal-meta"></div>
+      
+      <!-- VLM Agent Chat Section -->
+      <div class="vlm-agent-section" id="vlm-agent-section" style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <h4 style="font-size:0.8rem; color:var(--accent); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          🤖 Agent Tool: Analyze via VLM <span style="font-size:0.6rem; background:rgba(99,102,241,0.2); padding:2px 6px; border-radius:4px;">OpenRouter</span>
+        </h4>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="vlm-prompt" class="search-input" value="Extract and digitize the absolute exact data from this image." style="flex:1;" />
+          <button class="btn btn-primary" id="vlm-ask-btn" style="padding:6px 14px; font-size:0.75rem;">Ask Agent</button>
+        </div>
+        <div id="vlm-result-box" style="margin-top:10px; font-size:0.75rem; color:var(--txt); background:var(--bg-hover); padding:10px; border-radius:6px; font-family:var(--mono); white-space:pre-wrap; display:none; border:1px solid var(--border-act);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ─────────────────────────────────────────────────────────── -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
